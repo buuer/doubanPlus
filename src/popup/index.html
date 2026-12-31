@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>douban Plus</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --fg: #1f2328;
+        --muted: #656d76;
+        --border: #e5e7eb;
+        --accent: #007722;
+        --accent-soft: #eaf5ed;
+        --chip-bg: #f6f8fa;
+        --chip-hover: #eef1f4;
+        --track: #d1d5db;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1c1f23;
+          --fg: #e6edf3;
+          --muted: #8b949e;
+          --border: #30363d;
+          --accent: #2ea043;
+          --accent-soft: rgba(46, 160, 67, 0.16);
+          --chip-bg: #262b31;
+          --chip-hover: #30363d;
+          --track: #484f58;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 14px 16px 16px;
+        width: 288px;
+        background: var(--bg);
+        color: var(--fg);
+        font: 13px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      }
+      .title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--border);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .title img {
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .label-title {
+        font-weight: 500;
+      }
+      .label-desc {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .switch {
+        position: relative;
+        flex-shrink: 0;
+        width: 36px;
+        height: 20px;
+      }
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+        position: absolute;
+      }
+      .slider {
+        position: absolute;
+        inset: 0;
+        border-radius: 999px;
+        background: var(--track);
+        transition: background-color 0.16s ease;
+      }
+      .slider::before {
+        content: '';
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        left: 3px;
+        top: 3px;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform 0.16s ease;
+      }
+      .switch input:checked + .slider {
+        background: var(--accent);
+      }
+      .switch input:checked + .slider::before {
+        transform: translateX(16px);
+      }
+      .switch input:focus-visible + .slider {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .sites-panel {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+        transition: opacity 0.16s ease;
+      }
+      .sites-panel.is-disabled {
+        opacity: 0.45;
+        pointer-events: none;
+      }
+      .site-group + .site-group {
+        margin-top: 12px;
+      }
+      .group-title {
+        margin: 0 0 7px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .chip-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--chip-bg);
+        color: var(--muted);
+        font: inherit;
+        font-size: 12px;
+        line-height: 1.3;
+        cursor: pointer;
+        user-select: none;
+        transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      }
+      .chip:hover {
+        background: var(--chip-hover);
+        color: var(--fg);
+      }
+      .chip[aria-pressed='true'] {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-weight: 500;
+      }
+      .chip-check {
+        display: none;
+        font-size: 11px;
+        line-height: 1;
+      }
+      .chip[aria-pressed='true'] .chip-check {
+        display: inline;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 class="title">
+      <img src="images/48.png" alt="" />
+      <span>douban Plus</span>
+    </h1>
+    <label class="row" for="toggle-download-links">
+      <div>
+        <div class="label-title">显示下载链接</div>
+        <div class="label-desc">在右侧栏显示资源与字幕入口</div>
+      </div>
+      <span class="switch">
+        <input id="toggle-download-links" type="checkbox" checked />
+        <span class="slider"></span>
+      </span>
+    </label>
+    <div id="sites-panel" class="sites-panel">
+      <div class="site-group">
+        <div class="group-title">资源站点</div>
+        <div id="resource-sites" class="chip-list"></div>
+      </div>
+      <div class="site-group">
+        <div class="group-title">字幕站点</div>
+        <div id="subtitle-sites" class="chip-list"></div>
+      </div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

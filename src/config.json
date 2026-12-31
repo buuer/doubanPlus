@@ -1,21 +1,79 @@
 [
   {
-    "name": "thepiratebay",
+    "id": "thepiratebay",
+    "name": "ThePirateBay",
+    "group": "resource",
+    "defaultEnabled": true,
     "link": "https://thepiratebay.org/search.php?q=${imdbId}"
   },
   {
-    "line": true
+    "id": "knaben",
+    "name": "Knaben",
+    "group": "resource",
+    "defaultEnabled": true,
+    "link": "https://knaben.org/search/${imdbId}/0/1/seeders"
   },
   {
-    "name": "伪射手",
-    "link": "https://secure.assrt.net/sub/?searchword=${searchTitle}"
+    "id": "1337x",
+    "name": "1337x",
+    "group": "resource",
+    "defaultEnabled": false,
+    "link": "https://1337x.to/search/${searchTitle}/1/"
   },
   {
+    "id": "ext",
+    "name": "EXT",
+    "group": "resource",
+    "defaultEnabled": false,
+    "link": "https://ext.to/browse/?q=${imdbId}"
+  },
+  {
+    "id": "nyaa",
+    "name": "Nyaa",
+    "group": "resource",
+    "defaultEnabled": false,
+    "link": "https://nyaa.si/?f=0&c=0_0&q=${searchTitle}"
+  },
+  {
+    "id": "bt4g",
+    "name": "BT4G",
+    "group": "resource",
+    "defaultEnabled": false,
+    "link": "https://bt4gprx.com/search?q=${searchTitle}"
+  },
+  {
+    "id": "zimuku",
     "name": "字幕库",
+    "group": "subtitle",
+    "defaultEnabled": true,
     "link": "https://zimuku.org/search?q=${searchTitle}"
   },
   {
+    "id": "subhd",
     "name": "SubHD",
+    "group": "subtitle",
+    "defaultEnabled": true,
     "link": "https://subhd.tv/search/${searchTitle}"
+  },
+  {
+    "id": "assrt",
+    "name": "伪射手",
+    "group": "subtitle",
+    "defaultEnabled": false,
+    "link": "https://secure.assrt.net/sub/?searchword=${searchTitle}"
+  },
+  {
+    "id": "subdl",
+    "name": "SubDL",
+    "group": "subtitle",
+    "defaultEnabled": false,
+    "link": "https://subdl.com/search/${imdbId}"
+  },
+  {
+    "id": "opensubtitles",
+    "name": "OpenSubtitles",
+    "group": "subtitle",
+    "defaultEnabled": false,
+    "link": "https://www.opensubtitles.com/zh-CN/search-all/q-${imdbId}"
   }
 ]

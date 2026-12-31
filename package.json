@@ -1,26 +1,40 @@
 {
   "name": "douban_plus",
-  "version": "0.1.0",
-  "description": "douban imdb ",
-  "keywords": [
-    "douban"
-  ],
+  "version": "0.2.0",
+  "description": "豆瓣电影页面同步 IMDb 评分、MPAA 分级与快捷下载入口（适配 Chrome / Firefox）",
+  "type": "module",
+  "keywords": ["douban", "imdb", "browser-extension", "chrome-extension", "firefox-extension"],
   "author": "buuer",
   "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "rollup:dev": "rollup -c ./rollup.config.js -w",
-    "rollup:build": "rollup -c ./rollup.config.js",
-    "ext:dev": "web-ext run -t chromium --source-dir ./dist/  --start-url https://movie.douban.com/",
-    "ext:build": "web-ext build --overwrite-dest --source-dir ./dist/",
-    "build": "npm-run-all rollup:build ext:build",
-    "dev": "npm-run-all -p rollup:dev ext:dev"
+    "build": "node scripts/build.mjs --target=all",
+    "build:chrome": "node scripts/build.mjs --target=chrome",
+    "build:firefox": "node scripts/build.mjs --target=firefox",
+    "watch:chrome": "node scripts/build.mjs --target=chrome --watch",
+    "watch:firefox": "node scripts/build.mjs --target=firefox --watch",
+    "dev:chrome": "pnpm build:chrome && web-ext run -t chromium --source-dir ./dist/chrome --start-url https://movie.douban.com/",
+    "dev:firefox": "pnpm build:firefox && web-ext run -t firefox-desktop --source-dir ./dist/firefox --start-url https://movie.douban.com/",
+    "zip": "pnpm zip:chrome && pnpm zip:firefox",
+    "zip:chrome": "pnpm build:chrome && web-ext build --overwrite-dest --source-dir ./dist/chrome --artifacts-dir ./web-ext-artifacts/chrome",
+    "zip:firefox": "pnpm build:firefox && web-ext build --overwrite-dest --source-dir ./dist/firefox --artifacts-dir ./web-ext-artifacts/firefox",
+    "publish:chrome": "node scripts/publish-chrome.mjs",
+    "lint:ext": "pnpm build:firefox && web-ext lint --source-dir ./dist/firefox",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm lint:ext"
   },
   "devDependencies": {
-    "@rollup/plugin-json": "^6.2.0",
-    "fs-extra": "^11.4.1",
-    "npm-run-all": "^4.1.5",
-    "rollup": "^5.2.1",
-    "@rollup/plugin-terser": "^1.1.0",
+    "@biomejs/biome": "^1.9.4",
+    "esbuild": "^0.25.0",
+    "happy-dom": "^17.4.4",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1",
     "web-ext": "^10.10.0"
   },
   "packageManager": "pnpm@9.15.4+sha512.b2dc20e2fc72b3e18848459b37359a32064663e5627a51e4c74b2c29dd8e8e0491483c3abb40789cfd578bf362fb6ba8261b05f0387d76792ed6e23ea3b1b6a0"
