@@ -1,0 +1,119 @@
+name: Release & Publish Stores
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      publish_chrome:
+        description: 'Publish to Chrome Web Store'
+        type: boolean
+        default: true
+      publish_firefox:
+        description: 'Publish to Firefox Add-ons (AMO)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate version and prepare metadata
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" && "${GITHUB_REF_NAME}" != "${TAG}" ]]; then
+            echo "::error::Git tag (${GITHUB_REF_NAME}) does not match package.json version (${TAG})."
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Run full checks (lint, typecheck, test, build, web-ext lint)
+        run: pnpm check
+
+      - name: Package Chrome, Firefox, and reviewer source archives
+        run: |
+          pnpm zip
+          VERSION="${{ steps.meta.outputs.version }}"
+          cp "web-ext-artifacts/chrome/douban_plus-${VERSION}.zip" "web-ext-artifacts/douban_plus-${VERSION}-chrome.zip"
+          cp "web-ext-artifacts/firefox/douban_plus-${VERSION}.zip" "web-ext-artifacts/douban_plus-${VERSION}-firefox.zip"
+          git archive --format=zip -o "web-ext-artifacts/douban_plus-${VERSION}-source.zip" HEAD
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          TAG="${{ steps.meta.outputs.tag }}"
+          CHROME_ZIP="web-ext-artifacts/douban_plus-${VERSION}-chrome.zip"
+          FIREFOX_ZIP="web-ext-artifacts/douban_plus-${VERSION}-firefox.zip"
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${CHROME_ZIP}" "${FIREFOX_ZIP}" --clobber
+          else
+            gh release create "${TAG}" "${CHROME_ZIP}" "${FIREFOX_ZIP}" \
+              --title "${TAG}" \
+              --generate-notes
+          fi
+
+      - name: Publish to Chrome Web Store (API v2)
+        if: ${{ github.event_name == 'push' || inputs.publish_chrome }}
+        env:
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        run: |
+          if [[ -z "${CHROME_PUBLISHER_ID}" || -z "${CHROME_CLIENT_ID}" || -z "${CHROME_CLIENT_SECRET}" || -z "${CHROME_REFRESH_TOKEN}" ]]; then
+            echo "::warning::Skipping Chrome Web Store publish: CHROME_* secrets are not configured."
+            echo "- Chrome Web Store: Skipped (missing CHROME_* secrets)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          node scripts/publish-chrome.mjs
+          echo "- Chrome Web Store: Uploaded & submitted for review (v${{ steps.meta.outputs.version }})" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish to Firefox Add-ons (AMO)
+        if: ${{ github.event_name == 'push' || inputs.publish_firefox }}
+        env:
+          FIREFOX_AMO_JWT_ISSUER: ${{ secrets.FIREFOX_AMO_JWT_ISSUER }}
+          FIREFOX_AMO_JWT_SECRET: ${{ secrets.FIREFOX_AMO_JWT_SECRET }}
+        run: |
+          if [[ -z "${FIREFOX_AMO_JWT_ISSUER}" || -z "${FIREFOX_AMO_JWT_SECRET}" ]]; then
+            echo "::warning::Skipping Firefox AMO publish: FIREFOX_AMO_JWT_* secrets are not configured."
+            echo "- Firefox Add-ons (AMO): Skipped (missing FIREFOX_AMO_JWT_* secrets)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          VERSION="${{ steps.meta.outputs.version }}"
+          pnpm exec web-ext sign \
+            --channel=listed \
+            --source-dir=./dist/firefox \
+            --artifacts-dir=./web-ext-artifacts/firefox-signed \
+            --upload-source-code="./web-ext-artifacts/douban_plus-${VERSION}-source.zip" \
+            --approval-timeout=0 \
+            --api-key="${FIREFOX_AMO_JWT_ISSUER}" \
+            --api-secret="${FIREFOX_AMO_JWT_SECRET}"
+          echo "- Firefox Add-ons (AMO): Uploaded & submitted for review (v${VERSION})" >> "$GITHUB_STEP_SUMMARY"
